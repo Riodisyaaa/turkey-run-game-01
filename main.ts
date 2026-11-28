@@ -5,7 +5,7 @@
 // game. Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -28,8 +28,13 @@ function buildEntry() {
   }
   // Start from a clean output directory so a second run writes the same
   // bytes as the first: stale files from an earlier run can never leak in.
-  rmSync(outputDir, { recursive: true, force: true });
+  // Do NOT delete outputDir itself: on the grader /output is a mounted
+  // folder, so rmSync(outputDir) fails (EBUSY) and the run exits 1.
+  // Clear its contents instead, keeping the folder.
   mkdirSync(outputDir, { recursive: true });
+  for (const entry of readdirSync(outputDir)) {
+    rmSync(join(outputDir, entry), { recursive: true, force: true });
+  }
   copyTree(gameDir, join(outputDir, 'game'));
   mkdirSync(join(outputDir, 'screenshots'), { recursive: true });
   copyTree(shotsDir, join(outputDir, 'screenshots'));
